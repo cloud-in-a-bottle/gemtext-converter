@@ -272,8 +272,8 @@ func (a *app) handleSave(w http.ResponseWriter, r *http.Request) {
 	}
 	doc.SourceURL = strings.TrimSpace(r.FormValue("source_url"))
 	doc.SourceFormat = strings.TrimSpace(r.FormValue("source_format"))
-	doc.Source = r.FormValue("source")
-	doc.Gemtext = r.FormValue("gemtext")
+	doc.Source = normalizeNewlines(r.FormValue("source"))
+	doc.Gemtext = normalizeNewlines(r.FormValue("gemtext"))
 	doc.Public = r.FormValue("public") == "on"
 	doc.UpdatedAt = now
 	if err := a.saveDocument(&doc); err != nil {
@@ -576,6 +576,11 @@ func parseForm(w http.ResponseWriter, r *http.Request) error {
 		return errors.New("form is too large or invalid")
 	}
 	return nil
+}
+
+func normalizeNewlines(value string) string {
+	value = strings.ReplaceAll(value, "\r\n", "\n")
+	return strings.ReplaceAll(value, "\r", "\n")
 }
 
 func (a *app) ownerPath() string {

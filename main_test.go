@@ -47,8 +47,8 @@ func TestStandaloneOwnerAndDocumentFlow(t *testing.T) {
 		"title":         {"A note"},
 		"source_format": {"markdown"},
 		"source_url":    {"https://example.com/note"},
-		"source":        {"# Hello"},
-		"gemtext":       {"# Edited\n\nThe saved text.\n"},
+		"source":        {"# Hello\r\n\r\nSource text."},
+		"gemtext":       {"# Edited\r\n\r\nThe saved text.\r\n"},
 		"public":        {"on"},
 	}, ownerCookie, false)
 	if response.Code != http.StatusSeeOther {
@@ -58,6 +58,13 @@ func TestStandaloneOwnerAndDocumentFlow(t *testing.T) {
 	id := strings.TrimPrefix(location, "/documents/")
 	if !validID(id) {
 		t.Fatalf("save location = %q", location)
+	}
+	saved, err := a.loadDocument(id)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if strings.Contains(saved.Source, "\r") || strings.Contains(saved.Gemtext, "\r") {
+		t.Fatalf("saved document retained CR characters: %#v", saved)
 	}
 
 	response = request(t, handler, http.MethodGet, "/p/"+id, nil, nil, false)
