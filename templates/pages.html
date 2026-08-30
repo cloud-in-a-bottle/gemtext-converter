@@ -1,0 +1,166 @@
+{{define "start"}}
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{.PageTitle}}</title>
+  <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+<header>
+  <a class="brand" href="/">Gemtext converter</a>
+</header>
+<main>
+{{end}}
+
+{{define "end"}}
+</main>
+</body>
+</html>
+{{end}}
+
+{{define "home"}}
+{{template "start" .}}
+<section>
+  <h1>Convert a web page</h1>
+  <form method="post" action="/convert" class="row-form">
+    <input type="hidden" name="mode" value="url">
+    <label class="grow">URL
+      <input type="url" name="url" placeholder="https://example.com/article" required autofocus>
+    </label>
+    <button type="submit">Fetch and convert</button>
+  </form>
+</section>
+
+<details>
+  <summary>Convert pasted text</summary>
+  <form method="post" action="/convert" class="stack">
+    <input type="hidden" name="mode" value="text">
+    <label>Title <input type="text" name="title" placeholder="Untitled"></label>
+    <label>Reference URL <input type="url" name="source_url" placeholder="Optional"></label>
+    <label>Input format
+      <select name="format">
+        <option value="auto">Auto</option>
+        <option value="markdown">Markdown</option>
+        <option value="html">HTML</option>
+        <option value="plain">Plain text</option>
+      </select>
+    </label>
+    <label>Text
+      <textarea name="source" rows="14" required></textarea>
+    </label>
+    <button type="submit">Convert</button>
+  </form>
+</details>
+
+<section>
+  <h2>Saved documents</h2>
+  {{if .Documents}}
+  <div class="documents">
+    {{range .Documents}}
+    <article class="document-row">
+      <div>
+        <a href="/documents/{{.ID}}"><strong>{{.Title}}</strong></a>
+        {{if .SourceURL}}<small><a href="{{.SourceURL}}">{{.SourceURL}}</a></small>{{end}}
+      </div>
+      <span>{{if .Public}}public{{else}}private{{end}} · {{date .UpdatedAt}}</span>
+    </article>
+    {{end}}
+  </div>
+  {{else}}
+  <p class="muted">Nothing saved yet.</p>
+  {{end}}
+</section>
+
+{{if .ShowLogout}}<form method="post" action="/logout"><button class="quiet" type="submit">Sign out</button></form>{{end}}
+{{template "end" .}}
+{{end}}
+
+{{define "editor"}}
+{{template "start" .}}
+<form method="post" action="/save" class="stack">
+  <input type="hidden" name="id" value="{{.Document.ID}}">
+  <input type="hidden" name="source_format" value="{{.Document.SourceFormat}}">
+  <div class="editor-heading">
+    <label class="grow">Title <input type="text" name="title" value="{{.Document.Title}}" required></label>
+    <label class="check"><input type="checkbox" name="public" {{if .Document.Public}}checked{{end}}> Public</label>
+    <button type="submit">Save</button>
+  </div>
+  <label>Source URL <input type="url" name="source_url" value="{{.Document.SourceURL}}" placeholder="Optional"></label>
+  <div class="editor-grid">
+    <label>Source
+      <textarea name="source" rows="30" readonly>{{.Document.Source}}</textarea>
+    </label>
+    <label>Gemtext
+      <textarea name="gemtext" rows="30" spellcheck="false">{{.Document.Gemtext}}</textarea>
+    </label>
+  </div>
+</form>
+
+{{if .Document.ID}}
+<div class="actions">
+  {{if .Document.Public}}<a href="/p/{{.Document.ID}}">View public page</a><a href="/p/{{.Document.ID}}.gmi">Raw .gmi</a>{{end}}
+  <form method="post" action="/documents/{{.Document.ID}}/delete" onsubmit="return confirm('Delete this document?')">
+    <button class="danger" type="submit">Delete</button>
+  </form>
+</div>
+{{end}}
+
+<details>
+  <summary>Rendered preview</summary>
+  <article class="rendered">{{.Rendered}}</article>
+</details>
+{{template "end" .}}
+{{end}}
+
+{{define "public"}}
+{{template "start" .}}
+<nav class="view-switch">
+  {{if .ViewHTML}}<a href="/p/{{.Document.ID}}">Gemtext</a><strong>Rendered</strong>{{else}}<strong>Gemtext</strong><a href="/p/{{.Document.ID}}?view=html">Rendered</a>{{end}}
+  <a href="/p/{{.Document.ID}}.gmi">Raw .gmi</a>
+</nav>
+{{if .ViewHTML}}
+<article class="rendered">{{.Rendered}}</article>
+{{else}}
+<pre class="gemtext">{{.Document.Gemtext}}</pre>
+{{end}}
+{{template "end" .}}
+{{end}}
+
+{{define "setup"}}
+{{template "start" .}}
+<section class="narrow">
+  <h1>Set owner password</h1>
+  <p>This is the only account.</p>
+  <form method="post" action="/setup" class="stack">
+    <label>Password <input type="password" name="password" minlength="8" required autofocus></label>
+    <label>Confirm password <input type="password" name="confirm" minlength="8" required></label>
+    <button type="submit">Create owner</button>
+  </form>
+</section>
+{{template "end" .}}
+{{end}}
+
+{{define "login"}}
+{{template "start" .}}
+<section class="narrow">
+  <h1>Sign in</h1>
+  {{if .Error}}<p class="error">{{.Error}}</p>{{end}}
+  <form method="post" action="/login" class="stack">
+    <label>Password <input type="password" name="password" required autofocus></label>
+    <button type="submit">Sign in</button>
+  </form>
+</section>
+{{template "end" .}}
+{{end}}
+
+{{define "error"}}
+{{template "start" .}}
+<section class="narrow">
+  <h1>Something went wrong</h1>
+  <p class="error">{{.Error}}</p>
+  <p><a href="/">Go back</a></p>
+</section>
+{{template "end" .}}
+{{end}}
